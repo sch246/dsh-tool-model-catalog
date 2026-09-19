@@ -6,6 +6,7 @@ Set `DSH_CHECKOUT`, `DSH_HOME` and `DSH_PROFILE` explicitly for profile operatio
 
 | Entry from this root | Effect |
 | --- | --- |
+| `npm test` | Run the repository's Node tests. |
 | `npm run build` | Build the child package; requires `DSH_CHECKOUT`. |
 | `npm run typecheck` | Check the owning compiler programs. |
 | `npm run setup` | Check the selected profile. |
