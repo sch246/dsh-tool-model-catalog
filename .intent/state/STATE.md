@@ -20,7 +20,7 @@ Relevant verification calls the real tool in the composed profile, observes an a
 
 ## Installation and maintenance map
 
-The recorded target is Harness alpha.2 at the revision in `STATE.json.resources`; it is compatibility evidence, not a permanent runtime requirement or proof of the present deployment. No realization lock is selected. Start here for current effects and operations; selected LOGs explain consequential choices, and any historical LOCK is optional recovery evidence.
+This source targets the official Harness 0.1.6-alpha.2 APIs recorded in `STATE.json.resources`. The earlier alpha.2 revision is historical compatibility evidence, not a permanent runtime requirement or proof of the present deployment. Inspect and select the actual target at operation time. No realization lock is selected; selected LOGs explain consequential choices, and historical LOCKs are optional recovery evidence.
 
 ### Sources, ownership and data
 
@@ -46,7 +46,7 @@ npm run remove
 npm run remove -- --remove
 ```
 
-`setup` and `remove` default to checks; only `--install` and `--remove` write. `inspect` reads the profile manifest, lockfile and resolved package without initializing the profile or reconciling its Bundle list. Build requires prepared Host declarations and this workspace's installed development tools; prepare dependencies explicitly with `pnpm install --ignore-scripts`. Local TypeScript is pinned to 5.9.3 and tsdown, where used, to 0.22.14; commands invoke Node tools directly and do not install dependencies.
+`setup` and `remove` default to checks; only `--install` and `--remove` write. `inspect` reads the profile manifest, lockfile and resolved package without initializing the profile or reconciling its Bundle list. Build requires prepared Host declarations and this workspace's development tools; prepare those explicitly with `pnpm install --ignore-scripts`. Peer auto-installation is disabled: the build links only the package's declared peers from `DSH_CHECKOUT` into its own `node_modules`. TypeScript is pinned to 5.9.3; compilation invokes the local Node tool directly and installs nothing. There is no browser build or Host source alias.
 
 Installation uses the built CLI at `$DSH_CHECKOUT/apps/cli/lib/bin.js` and the selected `DSH_HOME`/`DSH_PROFILE`, never an unrelated PATH CLI. It adds the absolute `packages/dsh-tool-model-catalog/` path through `dsh plugin`; removal uses the same transaction. The transaction owns dependency, pnpm lockfile, resolution and Bundle changes. After installation, `inspect` must name the selected package directory, one Bundle and a matching lock entry. After removal, dependency, resolution and Bundle must be absent; retained transitive consumers require investigation. No operation restarts a service.
 
@@ -54,7 +54,7 @@ For an existing root-package installation, inspect the current profile and retai
 
 ### Upgrade and verification
 
-After a Harness upgrade, inspect the LLM provider/model listing APIs and adapter-update event, then adapt the live projection in `packages/dsh-tool-model-catalog/src/index.ts`. Preserve exact-provider filtering, capture time, live/cached distinction and advisory membership. Per-provider listing failure currently stays in that provider’s live result; whole-refresh or snapshot-write failure triggers cached fallback. If upstream supplies equivalent discovery, use one tool owner. A Host patch is conditional on a missing required native capability and must have attributable ownership and a removal path.
+After a Harness upgrade, inspect the LLM provider/model listing APIs and adapter-update event, then adapt the live projection in `packages/dsh-tool-model-catalog/src/index.ts`. On 0.1.6-alpha.2, use the public `LlmModelInfo` directory fields: id, name, optional description and input modalities. Context capacity and output limits belong to exact-route resolution, not this directory. Preserve exact-provider filtering, capture time, live/cached distinction and advisory membership. Per-provider listing failure stays in that provider’s live result; whole-refresh or snapshot-write failure triggers cached fallback. If upstream supplies equivalent discovery, use one tool owner. A Host patch is conditional on a missing required native capability and must have attributable ownership and a removal path.
 
 There is no package test script. Build checks API compatibility; use the real tool for all/exact/unknown-provider calls and controlled refresh failure with readable, missing and unreadable cache. Isolate or back up the actual home-based cache before failure probes, and verify one provider’s failure leaves successful providers visible. Do not infer fallback coverage from a provider-local failure.
 

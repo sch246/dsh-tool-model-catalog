@@ -1,14 +1,4 @@
-/**
- * @dsh-external/dsh-tool-model-catalog
- *
- * Persistent list_models tool.
- *
- * 目的：把原先 super-injector staging 里的内存态 list_models 转成正式插件，
- * 并且把每次实时从 ctx.llm 拉到的 provider/model 目录快照落盘。
- * 实时刷新失败时回退到上次快照，重启后也能继续查询。
- *
- * 工具 schema 精简保持与原先一致：provider 可选，省略时列出全部。
- */
+/** Live advisory model discovery with a persisted snapshot for refresh failures. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -19,13 +9,7 @@ import type { LlmModelInfo } from '@deepseek-ai/dsh-llm'
 export const name = '@dsh-external/dsh-tool-model-catalog'
 export const inject = ['tools', 'llm']
 
-interface CatalogModel {
-  id: string
-  name: string
-  description?: string
-  contextWindow?: number
-  maxTokens?: number
-}
+type CatalogModel = Pick<LlmModelInfo, 'id' | 'name' | 'description' | 'inputModalities'>
 
 interface CatalogProvider {
   provider: { id: string; name: string }
@@ -38,9 +22,6 @@ interface CatalogSnapshot {
   advisory: true
   providers: CatalogProvider[]
 }
-
-/** listModels 实际返回可能带 contextWindow/maxTokens 运行时字段，虽然公开类型未声明。 */
-type LiveModel = LlmModelInfo & { contextWindow?: number; maxTokens?: number }
 
 const DEFAULT_STORAGE_FILE = join(homedir(), '.dsh/storages/dsh-tool-model-catalog.json')
 
@@ -68,13 +49,11 @@ async function refreshCatalog(ctx: Context): Promise<CatalogSnapshot> {
       return {
         provider: { id: provider.id, name: provider.name },
         models: models.map((model): CatalogModel => {
-          const live = model as LiveModel
           return {
-            id: live.id,
-            name: live.name,
-            ...(live.description === undefined ? {} : { description: live.description }),
-            ...(live.contextWindow === undefined ? {} : { contextWindow: live.contextWindow }),
-            ...(live.maxTokens === undefined ? {} : { maxTokens: live.maxTokens }),
+            id: model.id,
+            name: model.name,
+            ...(model.description === undefined ? {} : { description: model.description }),
+            ...(model.inputModalities === undefined ? {} : { inputModalities: model.inputModalities }),
           }
         }),
       }
@@ -99,6 +78,9 @@ async function refreshAndStore(ctx: Context, file: string): Promise<CatalogSnaps
   return snapshot
 }
 
+/** Register live discovery and lifecycle-owned refresh subscriptions.
+ * @param ctx - Host context providing the tool registry and LLM discovery.
+ */
 export function apply(ctx: Context): void {
   const storageFile = DEFAULT_STORAGE_FILE
 

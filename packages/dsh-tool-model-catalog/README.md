@@ -1,6 +1,8 @@
 # @dsh-external/dsh-tool-model-catalog
 
-Expose the live provider and model catalog to the model
+Expose the live provider and model catalog through `list_models`, with exact-provider filtering and a timestamped cached snapshot when a complete refresh fails. Catalog membership is advisory.
+
+Harness 0.1.6-alpha.2 supplies provider ids and model ids, names, optional descriptions and input modalities through `ctx.llm.listProviders()` and `ctx.llm.listModels()`. Capacity and output limits belong to exact-route resolution and are not inferred from catalog entries. The plugin requires no Host patch or browser assets.
 
 ## 安装与维护
 
