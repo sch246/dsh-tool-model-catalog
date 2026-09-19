@@ -39,13 +39,23 @@ function inspect() {
   if (typeof lockEntry?.version === 'string' && lockEntry.version.startsWith('link:')) {
     try { lockedResolution = fs.realpathSync(path.resolve(directory, lockEntry.version.slice(5))) } catch (error) { if (error.code !== 'ENOENT') throw error }
   }
+  const installed = path.join(directory, 'node_modules', manifest.name)
+  const entry = fs.lstatSync(installed, { throwIfNoEntry: false })
   let resolved
-  try { resolved = fs.realpathSync(path.join(directory, 'node_modules', manifest.name)) } catch (error) { if (error.code !== 'ENOENT') throw error }
+  if (entry) {
+    try { resolved = fs.realpathSync(installed) } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
   const bundleCount = bundles.filter(name => name === manifest.name).length
+  const absent = specifier === undefined && lockEntry === undefined && lockError === undefined && bundleCount === 0
+  const residualEntry = absent && entry !== undefined
+  const warnings = residualEntry ? [resolved
+    ? 'Profile membership is absent, but an unreferenced node_modules entry remains resolvable'
+    : 'Profile membership is absent, but an unreferenced broken node_modules entry remains'] : []
   const lockMatches = typeof specifier === 'string' && lockEntry?.specifier === specifier
     && lockedResolution !== undefined && lockedResolution === resolved
-  const status = specifier === undefined && lockEntry === undefined && lockError === undefined
-    && resolved === undefined && bundleCount === 0 ? 'absent'
+  const status = absent ? 'missing'
     : lockMatches && resolved === fs.realpathSync(packageDir) && bundleCount === 1 ? 'installed'
       : 'inconsistent'
   const result = {
@@ -54,7 +64,7 @@ function inspect() {
     specifier: specifier ?? null, resolved: resolved ?? null,
     bundleCount,
     lockSpecifier: lockEntry?.specifier ?? null, lockVersion: lockEntry?.version ?? null,
-    lockMatches, lockError: lockError ?? null,
+    lockMatches, lockError: lockError ?? null, residualEntry, warnings,
   }
   console.log(JSON.stringify(result, null, 2))
   return result
@@ -76,6 +86,6 @@ if (mutate && operation === 'setup') {
   if (state.status !== 'installed') {
     throw new Error('Profile dependency, lockfile, resolution and Bundle do not agree with the selected package')
   }
-} else if (mutate && state.status !== 'absent') {
+} else if (mutate && state.status !== 'missing') {
   throw new Error('Removed plugin has inconsistent dependency, lockfile, resolution or Bundle state; inspect remaining consumers')
 }
